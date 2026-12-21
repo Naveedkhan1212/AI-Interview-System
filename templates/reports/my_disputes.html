@@ -1,0 +1,27 @@
+{% extends "layouts/dashboard.html" %}
+{% load i18n %}
+{% block title %}{% trans "Score reviews" %}{% endblock %}
+{% block page_title %}{% trans "My score reviews" %}{% endblock %}
+{% block content %}
+<div class="card"><div class="card-body">
+  <p class="small text-muted">{% trans "If you think a score is unfair, open the report of that interview and use the button under the question. Each question can be disputed once, and an administrator makes the final decision." %}</p>
+  <div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>{% trans "Job" %}</th><th>{% trans "Question" %}</th><th>{% trans "Original score" %}</th><th>{% trans "Status" %}</th><th>{% trans "New score" %}</th><th>{% trans "Response" %}</th></tr></thead>
+    <tbody>
+    {% for d in page_obj %}
+      <tr>
+        <td>{{ d.interview.application.job.title }}</td>
+        <td><a href="{% url 'reports:report' d.interview.pk %}#q{{ d.question.order }}" class="text-decoration-none">Q{{ d.question.order }}</a> <span class="small text-muted">{{ d.question.text|truncatechars:50 }}</span></td>
+        <td>{{ d.original_score|floatformat:1 }}</td>
+        <td><span class="badge {% if d.status == 'OPEN' %}text-bg-info{% elif d.status == 'ACCEPTED' %}text-bg-success{% else %}text-bg-secondary{% endif %}">{{ d.get_status_display }}</span></td>
+        <td>{% if d.adjusted_score is not None %}<strong>{{ d.adjusted_score|floatformat:1 }}</strong>{% else %}—{% endif %}</td>
+        <td class="small">{{ d.admin_response|default:"—" }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6"><div class="empty-state"><i class="bi bi-flag"></i><p class="mt-2 mb-0">{% trans "You have not disputed any score." %}</p></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% include "jobs/_pagination.html" %}
+</div></div>
+{% endblock %}

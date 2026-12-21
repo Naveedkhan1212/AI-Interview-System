@@ -1,0 +1,13 @@
+{% extends "base/auth_layout.html" %}
+{% load i18n %}
+{% block title %}{% trans "Create account" %}{% endblock %}
+{% block auth_body %}
+  <h1>{% trans "Create your candidate account" %}</h1>
+  <p class="text-muted mb-4">{% trans "It takes a minute. You can upload your CV afterwards." %}</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "accounts/_form.html" %}
+    <button class="btn btn-primary btn-lg w-100" type="submit">{% trans "Create account" %}</button>
+  </form>
+  <p class="text-center mt-4 mb-0">{% trans "Already registered?" %} <a href="{% url 'accounts:login' %}">{% trans "Sign in" %}</a></p>
+{% endblock %}

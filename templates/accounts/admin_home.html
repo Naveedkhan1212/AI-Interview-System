@@ -1,0 +1,55 @@
+{% extends "layouts/dashboard.html" %}
+{% load i18n static %}
+{% block title %}{% trans "Administrator dashboard" %}{% endblock %}
+{% block page_title %}{% trans "Administrator dashboard" %}{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <h2 class="h4 mb-1">{% blocktrans with name=user %}Welcome back, {{ name }}{% endblocktrans %}</h2>
+  <p class="text-muted mb-0">{% trans "Manage candidates, jobs and interview results from one place." %}</p>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">{% trans "Registered candidates" as l %}{% include "layouts/_stat_card.html" with icon="people" label=l value=total_candidates tone="blue" %}</div>
+  <div class="col-sm-6 col-xl-3">{% trans "New this week" as l %}{% include "layouts/_stat_card.html" with icon="person-plus" label=l value=new_this_week tone="green" %}</div>
+  <div class="col-sm-6 col-xl-3">{% trans "Open jobs" as l %}{% include "layouts/_stat_card.html" with icon="briefcase" label=l value=active_jobs tone="purple" %}</div>
+  <div class="col-sm-6 col-xl-3">{% trans "Applications" as l %}{% include "layouts/_stat_card.html" with icon="file-earmark-person" label=l value=total_applications tone="orange" %}</div>
+</div>
+
+<h3 class="h6 text-muted text-uppercase mb-2" style="letter-spacing:.06em">{% trans "Quick actions" %}</h3>
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3"><a class="quick-link" href="{% url 'jobs:admin_job_list' %}"><span class="stat-icon tone-purple"><i class="bi bi-briefcase" aria-hidden="true"></i></span><span>{% trans "Jobs" %}<small>{% trans "Create and edit postings" %}</small></span><i class="bi bi-chevron-right go" aria-hidden="true"></i></a></div>
+  <div class="col-sm-6 col-xl-3"><a class="quick-link" href="{% url 'jobs:admin_applications' %}"><span class="stat-icon tone-orange"><i class="bi bi-file-earmark-person" aria-hidden="true"></i></span><span>{% trans "Applications" %}<small>{% trans "Review applicants" %}</small></span><i class="bi bi-chevron-right go" aria-hidden="true"></i></a></div>
+  <div class="col-sm-6 col-xl-3"><a class="quick-link" href="{% url 'reports:admin_disputes' %}"><span class="stat-icon tone-red"><i class="bi bi-flag" aria-hidden="true"></i></span><span>{% trans "Score disputes" %}<small>{% trans "Decide open reviews" %}</small></span><i class="bi bi-chevron-right go" aria-hidden="true"></i></a></div>
+  <div class="col-sm-6 col-xl-3"><a class="quick-link" href="{% url 'interviews:ai_status' %}"><span class="stat-icon tone-blue"><i class="bi bi-cpu" aria-hidden="true"></i></span><span>{% trans "AI engine" %}<small>{% trans "Check the local model" %}</small></span><i class="bi bi-chevron-right go" aria-hidden="true"></i></a></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card h-100"><div class="card-body">
+      <h3 class="h6 mb-3">{% trans "New candidates (last 6 months)" %}</h3>
+      <div class="chart-box"><canvas data-chart="registrations-data" aria-label="{% trans 'New candidates per month' %}"></canvas></div>
+      {{ registrations_chart|json_script:"registrations-data" }}
+    </div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100"><div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="h6 mb-0">{% trans "Recent candidates" %}</h3>
+        <a href="{% url 'accounts:candidate_list' %}" class="small">{% trans "View all" %}</a>
+      </div>
+      {% for c in recent_candidates %}
+        <div class="d-flex justify-content-between border-bottom py-2">
+          <div><div class="fw-semibold">{{ c }}</div><div class="small text-muted">{{ c.email }}</div></div>
+          <div class="small text-muted text-nowrap">{{ c.date_joined|date:"SHORT_DATE_FORMAT" }}</div>
+        </div>
+      {% empty %}
+        <div class="empty-state"><i class="bi bi-people"></i><p class="mb-0 mt-2">{% trans "No candidates have registered yet." %}</p></div>
+      {% endfor %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}
+{% block page_js %}
+<script src="{% static 'vendor/chartjs/chart.umd.js' %}"></script>
+<script src="{% static 'js/charts.js' %}"></script>
+{% endblock %}

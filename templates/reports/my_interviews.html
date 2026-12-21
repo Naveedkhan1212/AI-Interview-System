@@ -1,0 +1,33 @@
+{% extends "layouts/dashboard.html" %}
+{% load i18n %}
+{% block title %}{% trans "My interviews" %}{% endblock %}
+{% block page_title %}{% trans "My interviews" %}{% endblock %}
+{% block content %}
+<div class="card"><div class="card-body">
+  <div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>{% trans "Job" %}</th><th>{% trans "Date" %}</th><th>{% trans "Status" %}</th><th>{% trans "Score" %}</th><th></th></tr></thead>
+    <tbody>
+    {% for i in page_obj %}
+      <tr>
+        <td class="fw-semibold">{{ i.application.job.title }}</td>
+        <td class="text-nowrap">{{ i.created_at|date:"SHORT_DATE_FORMAT" }}</td>
+        <td>
+          {% if i.evaluation_status == "DONE" %}<span class="badge text-bg-success">{% trans "Scored" %}</span>
+          {% elif i.status == "COMPLETED" %}<span class="badge text-bg-warning">{% trans "Being scored" %}</span>
+          {% else %}<span class="badge text-bg-secondary">{{ i.get_status_display }}</span>{% endif %}
+        </td>
+        <td>{% if i.final_score is not None %}<strong>{{ i.final_score|floatformat:1 }}</strong> <span class="small text-muted">/ 10</span>{% else %}—{% endif %}</td>
+        <td class="text-end">
+          {% if i.evaluation_status == "DONE" %}<a class="btn btn-sm btn-primary" href="{% url 'reports:report' i.pk %}">{% trans "Report and transcript" %}</a>
+          {% elif i.status == "IN_PROGRESS" or i.status == "COMPLETED" %}<a class="btn btn-sm btn-outline-primary" href="{% url 'interviews:chat' i.pk %}">{% trans "Open" %}</a>
+          {% else %}<a class="btn btn-sm btn-outline-primary" href="{% url 'interviews:prepare' i.pk %}">{% trans "Open" %}</a>{% endif %}
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5"><div class="empty-state"><i class="bi bi-chat-dots"></i><p class="mt-2 mb-2">{% trans "You have not taken an interview yet." %}</p><a class="btn btn-primary btn-sm" href="{% url 'jobs:my_applications' %}">{% trans "Go to my applications" %}</a></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% include "jobs/_pagination.html" %}
+</div></div>
+{% endblock %}

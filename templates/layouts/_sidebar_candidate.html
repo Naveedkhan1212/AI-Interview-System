@@ -1,0 +1,13 @@
+{% load i18n %}
+<div class="dash-section">{% trans "Overview" %}</div>
+<a class="dash-link {% if current == 'candidate_home' %}active{% endif %}" {% if current == 'candidate_home' %}aria-current="page"{% endif %} href="{% url 'accounts:candidate_home' %}"><i aria-hidden="true" class="bi bi-speedometer2"></i>{% trans "Dashboard" %}</a>
+<div class="dash-section">{% trans "Prepare and apply" %}</div>
+<a class="dash-link {% if current == 'profile' %}active{% endif %}" {% if current == 'profile' %}aria-current="page"{% endif %} href="{% url 'accounts:profile' %}"><i aria-hidden="true" class="bi bi-person"></i>{% trans "My profile" %}</a>
+<a class="dash-link {% if current == 'cv_manage' %}active{% endif %}" {% if current == 'cv_manage' %}aria-current="page"{% endif %} href="{% url 'cv_analysis:cv_manage' %}"><i aria-hidden="true" class="bi bi-file-earmark-pdf"></i>{% trans "My CV" %}</a>
+<a class="dash-link {% if current == 'job_list' or current == 'job_detail' %}active{% endif %}" {% if current == 'job_list' or current == 'job_detail' %}aria-current="page"{% endif %} href="{% url 'jobs:job_list' %}"><i aria-hidden="true" class="bi bi-briefcase"></i>{% trans "Available jobs" %}</a>
+<a class="dash-link {% if current == 'my_applications' %}active{% endif %}" {% if current == 'my_applications' %}aria-current="page"{% endif %} href="{% url 'jobs:my_applications' %}"><i aria-hidden="true" class="bi bi-file-earmark-check"></i>{% trans "My applications" %}</a>
+<div class="dash-section">{% trans "Results" %}</div>
+<a class="dash-link {% if current == 'my_interviews' or current == 'report' %}active{% endif %}" {% if current == 'my_interviews' or current == 'report' %}aria-current="page"{% endif %} href="{% url 'reports:my_interviews' %}"><i aria-hidden="true" class="bi bi-chat-dots"></i>{% trans "My interviews" %}</a>
+<a class="dash-link {% if current == 'my_disputes' %}active{% endif %}" {% if current == 'my_disputes' %}aria-current="page"{% endif %} href="{% url 'reports:my_disputes' %}"><i aria-hidden="true" class="bi bi-flag"></i>{% trans "Score reviews" %}</a>
+<div class="dash-section">{% trans "Account" %}</div>
+<a class="dash-link {% if current == 'password_change' %}active{% endif %}" {% if current == 'password_change' %}aria-current="page"{% endif %} href="{% url 'accounts:password_change' %}"><i aria-hidden="true" class="bi bi-gear"></i>{% trans "Account settings" %}</a>

@@ -1,0 +1,22 @@
+# Web framework
+Django>=5.0,<6.0
+python-dotenv>=1.0
+
+# Database (MySQL)
+mysqlclient>=2.2
+
+# CV / document handling
+PyMuPDF>=1.24
+Pillow>=10.0
+
+# Data + ML
+numpy>=1.26
+pandas>=2.1
+scikit-learn>=1.4
+
+# NLP
+spacy>=3.7
+sentence-transformers>=2.7
+
+# Talking to Ollama (local LLM) over localhost
+requests>=2.31

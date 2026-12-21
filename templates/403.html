@@ -1,0 +1,10 @@
+{% extends "base/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Access denied" %}{% endblock %}
+{% block content %}
+<div class="text-center">
+  <h1 class="display-4">403</h1>
+  <p class="lead">{% trans "You do not have permission to open this page." %}</p>
+  <a class="btn btn-primary" href="{% url 'home' %}">{% trans "Back to home" %}</a>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base/base.html" %}
+{% load i18n %}
+{% block main %}
+<main class="auth-shell" id="main-content" tabindex="-1">
+  <aside class="auth-panel">
+    <h2>{% trans "Prepare, practise and excel in your interviews." %}</h2>
+    <ul>
+      <li><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i><span>{% trans "CV analysis and job matching" %}</span></li>
+      <li><i class="bi bi-chat-dots" aria-hidden="true"></i><span>{% trans "Chat interviews run by a local AI" %}</span></li>
+      <li><i class="bi bi-shield-check" aria-hidden="true"></i><span>{% trans "Private by design: nothing leaves this computer" %}</span></li>
+    </ul>
+  </aside>
+  <div class="auth-form-side">
+    <div class="auth-card">
+      {% include "base/_messages.html" %}
+      {% block auth_body %}{% endblock %}
+    </div>
+  </div>
+</main>
+{% endblock %}

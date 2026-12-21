@@ -1,0 +1,49 @@
+{% extends "layouts/dashboard.html" %}
+{% load i18n %}
+{% block title %}{% trans "Candidates" %}{% endblock %}
+{% block page_title %}{% trans "Candidates" %}{% endblock %}
+{% block content %}
+<div class="card"><div class="card-body">
+  <form method="get" class="row g-2 mb-3">
+    <div class="col-md-6 col-lg-4">
+      <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="{% trans 'Search name, email, username or country' %}">
+    </div>
+    <div class="col-auto">
+      <button class="btn btn-primary" type="submit"><i class="bi bi-search me-1"></i>{% trans "Search" %}</button>
+      {% if q %}<a class="btn btn-outline-secondary" href="{% url 'accounts:candidate_list' %}">{% trans "Clear" %}</a>{% endif %}
+    </div>
+  </form>
+
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr>
+        <th>{% trans "Name" %}</th><th>{% trans "Email" %}</th><th>{% trans "Country" %}</th>
+        <th>{% trans "Experience" %}</th><th>{% trans "CV" %}</th><th>{% trans "Joined" %}</th><th>{% trans "Status" %}</th>
+      </tr></thead>
+      <tbody>
+        {% for c in page_obj %}
+        <tr>
+          <td class="fw-semibold">{{ c }}<div class="small text-muted fw-normal">@{{ c.username }}</div></td>
+          <td>{{ c.email }}</td>
+          <td>{{ c.profile.country|default:"—" }}</td>
+          <td>{% if c.profile %}{% blocktrans count n=c.profile.experience_years %}{{ n }} year{% plural %}{{ n }} years{% endblocktrans %}{% else %}—{% endif %}</td>
+          <td>{% if c.cv %}<a href="{% url 'cv_analysis:admin_cv_download' c.pk %}" target="_blank" rel="noopener" class="text-decoration-none"><i class="bi bi-file-earmark-pdf me-1"></i>{% trans "View" %}</a>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+          <td class="text-nowrap">{{ c.date_joined|date:"SHORT_DATE_FORMAT" }}</td>
+          <td>{% if c.is_active %}<span class="badge text-bg-success">{% trans "Active" %}</span>{% else %}<span class="badge text-bg-secondary">{% trans "Disabled" %}</span>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7"><div class="empty-state"><i class="bi bi-people"></i><p class="mb-0 mt-2">{% trans "No candidates found." %}</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.paginator.num_pages > 1 %}
+  <nav aria-label="{% trans 'Pages' %}"><ul class="pagination mb-0">
+    {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?q={{ q|urlencode }}&page={{ page_obj.previous_page_number }}">&laquo;</a></li>{% endif %}
+    <li class="page-item disabled"><span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+    {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?q={{ q|urlencode }}&page={{ page_obj.next_page_number }}">&raquo;</a></li>{% endif %}
+  </ul></nav>
+  {% endif %}
+</div></div>
+{% endblock %}

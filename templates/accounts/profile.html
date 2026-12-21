@@ -1,0 +1,18 @@
+{% extends "layouts/dashboard.html" %}
+{% load i18n %}
+{% block title %}{% trans "My profile" %}{% endblock %}
+{% block page_title %}{% trans "My profile" %}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+  <div class="card shadow-sm"><div class="card-body p-4">
+    <h1 class="h4 mb-4">{% trans "My profile" %}</h1>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% include "accounts/_form.html" with form=name_form %}
+      {% include "accounts/_form.html" with form=profile_form %}
+      <button class="btn btn-primary" type="submit">{% trans "Save changes" %}</button>
+      <a class="btn btn-outline-secondary" href="{% url 'accounts:password_change' %}">{% trans "Change password" %}</a>
+    </form>
+  </div></div>
+</div></div>
+{% endblock %}

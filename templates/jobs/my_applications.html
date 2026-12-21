@@ -1,0 +1,25 @@
+{% extends "layouts/dashboard.html" %}
+{% load i18n %}
+{% block title %}{% trans "My applications" %}{% endblock %}
+{% block page_title %}{% trans "My applications" %}{% endblock %}
+{% block content %}
+<div class="card"><div class="card-body">
+  <div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>{% trans "Job" %}</th><th>{% trans "Interview difficulty" %}</th><th>{% trans "Applied on" %}</th><th>{% trans "Job status" %}</th><th></th></tr></thead>
+    <tbody>
+    {% for a in page_obj %}
+      <tr>
+        <td class="fw-semibold">{{ a.job.title }}</td>
+        <td>{{ a.job.get_difficulty_display }}</td>
+        <td class="text-nowrap">{{ a.applied_at|date:"SHORT_DATE_FORMAT" }}</td>
+        <td>{% if a.job.is_active %}<span class="badge text-bg-success">{% trans "Open" %}</span>{% else %}<span class="badge text-bg-secondary">{% trans "Closed" %}</span>{% endif %}</td>
+        <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'jobs:job_detail' a.job.pk %}">{% trans "View" %}</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5"><div class="empty-state"><i class="bi bi-file-earmark-check"></i><p class="mt-2 mb-2">{% trans "You have not applied to any jobs yet." %}</p><a class="btn btn-primary btn-sm" href="{% url 'jobs:job_list' %}">{% trans "Browse jobs" %}</a></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% include "jobs/_pagination.html" %}
+</div></div>
+{% endblock %}

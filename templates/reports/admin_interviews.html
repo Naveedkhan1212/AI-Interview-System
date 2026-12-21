@@ -1,0 +1,35 @@
+{% extends "layouts/dashboard.html" %}
+{% load i18n %}
+{% block title %}{% trans "Interview results" %}{% endblock %}
+{% block page_title %}{% trans "Interview results" %}{% endblock %}
+{% block content %}
+<div class="card"><div class="card-body">
+  <form method="get" class="row g-2 mb-3">
+    <div class="col-md-6 col-lg-4"><input type="search" name="q" value="{{ q }}" class="form-control" placeholder="{% trans 'Search candidate or job' %}"></div>
+    <div class="col-auto"><button class="btn btn-primary" type="submit"><i class="bi bi-search me-1"></i>{% trans "Search" %}</button>
+      {% if q %}<a class="btn btn-outline-secondary" href="{% url 'reports:admin_interviews' %}">{% trans "Clear" %}</a>{% endif %}</div>
+  </form>
+  <div class="table-responsive"><table class="table align-middle">
+    <thead><tr><th>{% trans "Candidate" %}</th><th>{% trans "Job" %}</th><th>{% trans "Finished" %}</th><th>{% trans "Scoring" %}</th><th>{% trans "Score" %}</th><th>{% trans "Disputes" %}</th><th></th></tr></thead>
+    <tbody>
+    {% for i in page_obj %}
+      <tr>
+        <td class="fw-semibold">{{ i.application.candidate }}</td>
+        <td>{{ i.application.job.title }}</td>
+        <td class="text-nowrap">{{ i.completed_at|date:"SHORT_DATE_FORMAT" }}</td>
+        <td>{{ i.get_evaluation_status_display }}</td>
+        <td>{% if i.final_score is not None %}<strong>{{ i.final_score|floatformat:1 }}</strong> <span class="small text-muted">/ 10</span>{% else %}—{% endif %}</td>
+        <td>{% if i.open_disputes %}<span class="badge text-bg-warning">{{ i.open_disputes }} {% trans "open" %}</span>{% else %}—{% endif %}</td>
+        <td class="text-end text-nowrap">
+          {% if i.evaluation_status == "DONE" %}<a class="btn btn-sm btn-primary" href="{% url 'reports:admin_report' i.pk %}">{% trans "Report" %}</a>{% endif %}
+          <a class="btn btn-sm btn-outline-secondary" href="{% url 'interviews:admin_detail' i.pk %}">{% trans "Examiner view" %}</a>
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="7"><div class="empty-state"><i class="bi bi-chat-dots"></i><p class="mt-2 mb-0">{% trans "No finished interviews yet." %}</p></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% include "jobs/_pagination.html" %}
+</div></div>
+{% endblock %}

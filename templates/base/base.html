@@ -1,0 +1,61 @@
+{% load i18n static %}
+{% get_current_language as LANGUAGE_CODE %}
+{% get_current_language_bidi as LANGUAGE_BIDI %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}" data-label-show-pw="{% trans "Show password" %}" data-label-hide-pw="{% trans "Hide password" %}" dir="{% if LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% trans "AI Interview System" %}{% endblock %}</title>
+  {# All libraries are stored locally in static/vendor, so the app works without internet. #}
+  {% if LANGUAGE_BIDI %}
+    <link href="{% static 'vendor/bootstrap/bootstrap.rtl.min.css' %}" rel="stylesheet">
+  {% else %}
+    <link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
+  {% endif %}
+  <link href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}" rel="stylesheet">
+  <link href="{% static 'css/main.css' %}" rel="stylesheet">
+  <link href="{% static 'css/theme.css' %}" rel="stylesheet">
+  <meta name="color-scheme" content="light dark">
+  <script src="{% static 'js/theme-init.js' %}"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">{% trans "Skip to main content" %}</a>
+  {% block navbar %}
+  <header class="site-nav">
+    <div class="container">
+      <a class="site-brand" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true"><i class="bi bi-robot"></i></span><span>{% trans "AI Interview System" %}</span></a>
+      <nav class="nav-actions" aria-label="{% trans 'Account' %}">
+        {% if user.is_authenticated %}
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'accounts:dashboard' %}">{% trans "Dashboard" %}</a>
+          <form action="{% url 'accounts:logout' %}" method="post" class="m-0">
+            {% csrf_token %}
+            <button class="btn btn-sm btn-primary" type="submit">{% trans "Sign out" %}</button>
+          </form>
+        {% else %}
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'accounts:login' %}">{% trans "Sign in" %}</a>
+          <a class="btn btn-sm btn-primary" href="{% url 'accounts:register' %}">{% trans "Register" %}</a>
+        {% endif %}
+        {% include "base/_theme_toggle.html" %}
+        {% include "base/_language_switcher.html" %}
+      </nav>
+    </div>
+  </header>
+  {% endblock %}
+
+  {% block main %}
+  <main class="container py-5" id="main-content" tabindex="-1">
+    {% include "base/_messages.html" %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="text-center text-muted small py-4">
+    {% trans "AI-generated scores are advisory assessments, not definitive hiring decisions." %}
+  </footer>
+  {% endblock %}
+
+  <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+  <script src="{% static 'js/theme.js' %}"></script>
+  <script src="{% static 'js/ui.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

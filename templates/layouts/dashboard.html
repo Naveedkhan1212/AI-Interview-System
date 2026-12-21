@@ -1,0 +1,61 @@
+{% extends "base/base.html" %}
+{% load i18n static %}
+{% block navbar %}{% endblock %}
+{% block main %}
+<div class="dash-shell">
+  <aside class="dash-sidebar" id="dashSidebar" aria-label="{% trans 'Main navigation' %}">
+    <a class="dash-brand" href="{% url 'accounts:dashboard' %}">
+      <span class="brand-mark" aria-hidden="true"><i class="bi bi-robot"></i></span>
+      <span>{% trans "AI Interview System" %}<small>{% trans "Prepare • Practice • Excel" %}</small></span>
+    </a>
+    <nav class="dash-nav" aria-label="{% trans "Sections" %}">
+      {% with current=request.resolver_match.url_name %}
+        {% if user.is_admin_role %}{% include "layouts/_sidebar_admin.html" %}{% else %}{% include "layouts/_sidebar_candidate.html" %}{% endif %}
+      {% endwith %}
+    </nav>
+    <div class="dash-sidebar-footer">
+      <i class="bi bi-shield-check"></i>
+      <span>{% trans "Powered by Local AI" %}<small>{% trans "Privacy first: your data stays on this computer" %}</small></span>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+  <div class="dash-main">
+    <header class="dash-topbar">
+      <button class="btn btn-outline-secondary btn-icon sidebar-toggle" id="sidebarToggle" type="button" aria-label="{% trans 'Open menu' %}"><i class="bi bi-list"></i></button>
+      <h1 class="dash-page-title">{% block page_title %}{% trans "Dashboard" %}{% endblock %}</h1>
+      <div class="ms-auto d-flex align-items-center gap-2">
+        {% include "base/_theme_toggle.html" %}
+        {% include "base/_language_switcher.html" %}
+        <div class="dropdown">
+          <button class="btn btn-outline-secondary dropdown-toggle user-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="avatar" aria-hidden="true">{{ user.get_username|slice:":1"|upper }}</span>
+            <span class="user-name">{{ user }}</span>
+            <span class="badge text-bg-secondary">{{ user.get_role_display }}</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            {% if user.is_candidate_role %}<li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="bi bi-person me-2"></i>{% trans "My profile" %}</a></li>{% endif %}
+            <li><a class="dropdown-item" href="{% url 'accounts:password_change' %}"><i class="bi bi-key me-2"></i>{% trans "Change password" %}</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <form action="{% url 'accounts:logout' %}" method="post" class="m-0">
+                {% csrf_token %}
+                <button class="dropdown-item" type="submit"><i class="bi bi-box-arrow-right me-2"></i>{% trans "Sign out" %}</button>
+              </form>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </header>
+    <main class="dash-content" id="main-content" tabindex="-1">
+      {% include "base/_messages.html" %}
+      {% block content %}{% endblock %}
+      <p class="text-center text-muted small mt-5 mb-0">{% trans "AI-generated scores are advisory assessments, not definitive hiring decisions." %}</p>
+    </main>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'js/dashboard.js' %}"></script>
+{% block page_js %}{% endblock %}
+{% endblock %}

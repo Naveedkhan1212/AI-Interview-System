@@ -1,0 +1,92 @@
+{% extends "layouts/dashboard.html" %}
+{% load i18n %}
+{% block title %}{% trans "My CV" %}{% endblock %}
+{% block page_title %}{% trans "My CV" %}{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card h-100"><div class="card-body p-4">
+      <h2 class="h6 mb-3">{% if cv %}{% trans "Replace your CV" %}{% else %}{% trans "Upload your CV" %}{% endif %}</h2>
+      <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        {% include "accounts/_form.html" %}
+        <p class="form-text">{% blocktrans with mb=CV_MAX_UPLOAD_MB pages=CV_MAX_PAGES %}PDF only, up to {{ mb }} MB and {{ pages }} pages. Use a PDF with selectable text (not a scanned photo).{% endblocktrans %}</p>
+        <button class="btn btn-primary" type="submit"><i class="bi bi-upload me-1"></i>{% trans "Upload" %}</button>
+      </form>
+      <hr>
+      <p class="small text-muted mb-0"><i class="bi bi-shield-lock me-1"></i>{% trans "Your CV is stored privately on this system. Only you and the administrators can open it." %}</p>
+    </div></div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card h-100"><div class="card-body p-4">
+      <h2 class="h6 mb-3">{% trans "Current CV" %}</h2>
+      {% if cv %}
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <div class="stat-icon tone-green"><i class="bi bi-file-earmark-pdf"></i></div>
+          <div>
+            <div class="fw-semibold">{{ cv.original_filename }}</div>
+            <div class="small text-muted">
+              {{ cv.file_size|filesizeformat }} · {% blocktrans count n=cv.page_count %}{{ n }} page{% plural %}{{ n }} pages{% endblocktrans %} · {% blocktrans with d=cv.updated_at|date:"SHORT_DATETIME_FORMAT" %}uploaded {{ d }}{% endblocktrans %}
+            </div>
+          </div>
+        </div>
+        <div class="mb-3">
+          <a class="btn btn-outline-primary btn-sm" href="{% url 'cv_analysis:cv_download' %}" target="_blank" rel="noopener"><i class="bi bi-eye me-1"></i>{% trans "View PDF" %}</a>
+          <button class="btn btn-outline-danger btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#deleteCvModal"><i class="bi bi-trash me-1"></i>{% trans "Delete" %}</button>
+        </div>
+        <h3 class="h6">{% trans "Text the system read from your CV" %}</h3>
+        <p class="small text-muted">{% trans "This is what the AI will use. If it looks wrong or incomplete, export your CV again as a PDF and upload it." %}</p>
+        <pre class="cv-preview">{{ cv.extracted_text|truncatechars:2000 }}</pre>
+      {% else %}
+        <div class="empty-state"><i class="bi bi-file-earmark-arrow-up"></i><p class="mt-2 mb-0">{% trans "You have not uploaded a CV yet." %}</p></div>
+      {% endif %}
+    </div></div>
+  </div>
+</div>
+
+{% if cv %}
+<div class="card mt-3"><div class="card-body p-4">
+  <h2 class="h6 mb-1">{% trans "What the system found in your CV" %}</h2>
+  <p class="small text-muted">{% trans "Solid blue skills are backed by your experience or projects. Light skills are only listed, so add an example of using them to make them stronger." %}</p>
+  <div class="row g-4">
+    <div class="col-lg-8">
+      {% for category, skills in skill_groups.items %}
+        <div class="mb-3">
+          <div class="small fw-semibold text-muted mb-1">{{ category }}</div>
+          {% for skill in skills %}<span class="badge rounded-pill {% if skill.level == 'demonstrated' %}chip-strong{% else %}chip-light{% endif %}">{{ skill.name }}</span> {% endfor %}
+        </div>
+      {% empty %}
+        <p class="text-muted mb-0">{% trans "No known technical skills were detected." %}</p>
+      {% endfor %}
+    </div>
+    <div class="col-lg-4">
+      <div class="mb-3">
+        <div class="small fw-semibold text-muted mb-1">{% trans "Education" %}</div>
+        {% if cv.education_label %}<div class="fw-semibold">{{ cv.education_label }}</div>
+          {% for line in cv.education_entries %}<div class="small text-muted">{{ line }}</div>{% endfor %}
+        {% else %}<span class="text-muted">{% trans "Not detected" %}</span>{% endif %}
+      </div>
+      <div>
+        <div class="small fw-semibold text-muted mb-1">{% trans "Experience" %}</div>
+        {% if cv.experience_years is not None %}
+          <div class="fw-semibold">{% blocktrans with y=cv.experience_years %}about {{ y }} years{% endblocktrans %}</div>
+          <div class="small text-muted">{% if cv.experience_source == "stated" %}{% trans "stated in your CV" %}{% else %}{% trans "estimated from the dates in your Experience section" %}{% endif %}</div>
+        {% else %}<span class="text-muted">{% trans "Not detected" %}</span>{% endif %}
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<div class="modal fade" id="deleteCvModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h2 class="modal-title h5">{% trans "Delete your CV?" %}</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">{% trans "The PDF and the text read from it will be permanently removed." %}</div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{% trans "Cancel" %}</button>
+      <form method="post" action="{% url 'cv_analysis:cv_delete' %}" class="m-0">{% csrf_token %}<button class="btn btn-danger" type="submit">{% trans "Yes, delete" %}</button></form>
+    </div>
+  </div></div>
+</div>
+{% endif %}
+{% endblock %}

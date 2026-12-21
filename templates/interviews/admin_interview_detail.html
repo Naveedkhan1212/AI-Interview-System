@@ -1,0 +1,90 @@
+{% extends "layouts/dashboard.html" %}
+{% load i18n %}
+{% block title %}{% trans "Interview questions" %}{% endblock %}
+{% block page_title %}{% trans "Interview questions" %}{% endblock %}
+{% block content %}
+<div class="card mb-3"><div class="card-body p-4">
+  <div class="d-flex justify-content-between flex-wrap gap-2">
+    <div>
+      <h2 class="h5 mb-1">{{ interview.application.job.title }}</h2>
+      <div class="text-muted small">{{ interview.application.candidate }} · {{ interview.application.candidate.email }}</div>
+    </div>
+    <div class="text-end">
+      <span class="badge {% if interview.status == 'READY' %}text-bg-success{% elif interview.status == 'FAILED' %}text-bg-danger{% else %}text-bg-warning{% endif %}">{{ interview.get_status_display }}</span>
+      <div class="small text-muted mt-1">{{ interview.llm_model }} · {{ interview.get_difficulty_display }} · {{ interview.language }}{% if interview.generation_seconds %} · {{ interview.generation_seconds }} s{% endif %}</div>
+    </div>
+  </div>
+  {% if interview.error_message %}<div class="alert alert-danger mt-3 mb-0"><strong>{% trans "Reason" %}:</strong> {{ interview.error_message }}</div>{% endif %}
+  {% if fallback_count %}<div class="alert alert-warning mt-3 mb-0">{% blocktrans with n=fallback_count %}{{ n }} question(s) are backup questions because the AI could not write them reliably.{% endblocktrans %}</div>{% endif %}
+</div></div>
+
+{% if interview.status == "COMPLETED" or interview.final_score is not None %}
+<div class="card mb-3"><div class="card-body p-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-3">
+      {% if interview.final_score is not None %}
+        <div class="match-score {% if interview.final_score >= 7 %}match-high{% elif interview.final_score >= 4 %}match-mid{% else %}match-low{% endif %}" style="--pct: {% widthratio interview.final_score 10 100 %}">{{ interview.final_score|floatformat:1 }}</div>
+      {% endif %}
+      <div>
+        <div class="fw-semibold">{% trans "Evaluation" %}: {{ interview.get_evaluation_status_display }}</div>
+        <div class="small text-muted">{{ eval_progress.done }} / {{ eval_progress.total }} {% trans "answers scored" %}{% if interview.evaluation_seconds %} · {{ interview.evaluation_seconds }} s{% endif %}</div>
+        {% if interview.evaluation_error %}<div class="small text-danger">{{ interview.evaluation_error }}</div>{% endif %}
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+    {% if interview.evaluation_status == "DONE" %}<a class="btn btn-primary btn-sm" href="{% url 'reports:admin_report' interview.pk %}"><i class="bi bi-file-earmark-bar-graph me-1"></i>{% trans "Full report" %}</a>{% endif %}
+    <form method="post" action="{% url 'interviews:admin_reevaluate' interview.pk %}">{% csrf_token %}
+      <button class="btn btn-outline-primary btn-sm" type="submit"><i class="bi bi-arrow-repeat me-1"></i>{% trans "Evaluate again" %}</button>
+    </form>
+    </div>
+  </div>
+  <p class="small text-muted mt-3 mb-0">{% trans "Score = 30% correctness + 25% completeness + 20% relevance + 15% key-point coverage + 10% clarity. Technical questions count most in the final score. AI scores are advisory." %}</p>
+</div></div>
+{% endif %}
+
+{% for q in questions %}
+<div class="card mb-2"><div class="card-body">
+  <div class="d-flex justify-content-between gap-2 flex-wrap">
+    <div class="fw-semibold">{{ q.order }}. {{ q.text }}</div>
+    <div class="text-nowrap">
+      <span class="badge text-bg-light border">{{ q.get_category_display }}</span>
+      {% if q.skill %}<span class="badge skill-chip rounded-pill">{{ q.skill }}</span>{% endif %}
+      {% if q.source == "fallback" %}<span class="badge text-bg-warning">{% trans "backup" %}</span>{% endif %}
+    </div>
+  </div>
+  <div class="small text-muted mt-2">{% trans "A strong answer should include:" %}</div>
+  <ul class="small mb-0">{% for point in q.expected_points %}<li>{{ point }}</li>{% endfor %}</ul>
+  {% with ev=q.evaluation %}{% if ev %}
+  <hr>
+  <div class="d-flex flex-wrap gap-3 align-items-center mb-2">
+    <span class="badge {% if ev.score >= 7 %}text-bg-success{% elif ev.score >= 4 %}text-bg-warning{% else %}text-bg-danger{% endif %} fs-6">{{ ev.score|floatformat:1 }} / 10</span>
+    <span class="small text-muted">{% trans "Relevance" %} {{ ev.relevance|floatformat:0 }} · {% trans "Correctness" %} {{ ev.correctness|floatformat:0 }} · {% trans "Completeness" %} {{ ev.completeness|floatformat:0 }} · {% trans "Clarity" %} {{ ev.clarity|floatformat:0 }}</span>
+    <span class="small text-muted">{% trans "Key points" %}: AI {{ ev.llm_coverage|floatformat:2 }}{% if ev.semantic_coverage is not None %} · {{ ev.similarity_method }} {{ ev.semantic_coverage|floatformat:2 }}{% endif %}</span>
+    {% for flag in ev.flags %}<span class="badge text-bg-warning">{{ flag }}</span>{% endfor %}
+    {% if ev.source == "rule" %}<span class="badge text-bg-secondary">{% trans "scored by rule" %}</span>{% endif %}
+  </div>
+  {% if ev.strengths %}<div class="small"><strong class="text-success">{% trans "Strengths" %}:</strong> {{ ev.strengths|join:"; " }}</div>{% endif %}
+  {% if ev.weaknesses %}<div class="small"><strong class="text-danger">{% trans "Weaknesses" %}:</strong> {{ ev.weaknesses|join:"; " }}</div>{% endif %}
+  {% if ev.missing_concepts %}<div class="small"><strong>{% trans "Missing concepts" %}:</strong> {{ ev.missing_concepts|join:"; " }}</div>{% endif %}
+  {% if ev.feedback %}<div class="small text-muted mt-1">{{ ev.feedback }}</div>{% endif %}
+  {% endif %}{% endwith %}
+</div></div>
+{% empty %}
+<div class="card"><div class="card-body empty-state"><i class="bi bi-chat-square-text"></i><p class="mt-2 mb-0">{% trans "No questions have been written yet." %}</p></div></div>
+{% endfor %}
+{% if transcript %}
+<div class="card mt-3"><div class="card-body p-4">
+  <h3 class="h6 mb-3">{% trans "Conversation" %}</h3>
+  {% for m in transcript %}
+    <div class="mb-3">
+      <div class="small fw-semibold {% if m.role == 'CANDIDATE' %}text-primary{% else %}text-muted{% endif %}">
+        {{ m.get_role_display }} · {{ m.get_kind_display }}{% if m.question %} · Q{{ m.question.order }}{% endif %}
+        {% if m.source == "fallback" %}<span class="badge text-bg-warning">{% trans "backup wording" %}</span>{% endif %}
+      </div>
+      <div style="white-space: pre-wrap;">{{ m.content }}</div>
+    </div>
+  {% endfor %}
+</div></div>
+{% endif %}
+<a class="btn btn-link mt-2" href="{% url 'jobs:admin_application_detail' interview.application.pk %}"><i class="bi bi-arrow-left me-1"></i>{% trans "Back to the application" %}</a>
+{% endblock %}

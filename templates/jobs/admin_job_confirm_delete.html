@@ -1,0 +1,20 @@
+{% extends "layouts/dashboard.html" %}
+{% load i18n %}
+{% block title %}{% trans "Delete job" %}{% endblock %}
+{% block page_title %}{% trans "Delete job" %}{% endblock %}
+{% block content %}
+<div class="row"><div class="col-lg-6">
+  <div class="card"><div class="card-body p-4">
+    <h2 class="h5">{% blocktrans with t=job.title %}Delete "{{ t }}"?{% endblocktrans %}</h2>
+    <div class="alert alert-warning">
+      {% blocktrans count n=application_count %}This will also delete {{ n }} application. This cannot be undone.{% plural %}This will also delete {{ n }} applications. This cannot be undone.{% endblocktrans %}
+    </div>
+    <p class="small text-muted">{% trans "Tip: to stop new applications without deleting anything, edit the job and untick 'Accepting applications'." %}</p>
+    <form method="post">
+      {% csrf_token %}
+      <button class="btn btn-danger" type="submit">{% trans "Yes, delete" %}</button>
+      <a class="btn btn-outline-secondary" href="{% url 'jobs:admin_job_detail' job.pk %}">{% trans "Cancel" %}</a>
+    </form>
+  </div></div>
+</div></div>
+{% endblock %}

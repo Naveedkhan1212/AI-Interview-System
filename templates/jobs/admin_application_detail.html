@@ -1,0 +1,52 @@
+{% extends "layouts/dashboard.html" %}
+{% load i18n %}
+{% block title %}{% trans "Application" %}{% endblock %}
+{% block page_title %}{% trans "Application details" %}{% endblock %}
+{% block content %}
+<div class="card mb-3"><div class="card-body p-4">
+  <div class="d-flex justify-content-between flex-wrap gap-2">
+    <div>
+      <h2 class="h5 mb-1">{{ application.candidate }}</h2>
+      <div class="text-muted small">{{ application.candidate.email }}{% if application.candidate.profile.country %} · {{ application.candidate.profile.country }}{% endif %}</div>
+      <div class="mt-2">{% blocktrans with t=job.title d=application.applied_at|date:"SHORT_DATE_FORMAT" %}Applied for <strong>{{ t }}</strong> on {{ d }}{% endblocktrans %}</div>
+    </div>
+    <div>
+      {% if cv %}<a class="btn btn-outline-primary" target="_blank" rel="noopener" href="{% url 'cv_analysis:admin_cv_download' application.candidate.pk %}"><i class="bi bi-file-earmark-pdf me-1"></i>{% trans "View CV" %}</a>{% endif %}
+      <a class="btn btn-outline-secondary" href="{% url 'jobs:admin_job_detail' job.pk %}">{% trans "Back to job" %}</a>
+    </div>
+  </div>
+</div></div>
+
+{% if match %}
+<div class="row g-3">
+  <div class="col-lg-7"><div class="card h-100"><div class="card-body p-4">
+    <h3 class="h6 mb-3">{% trans "CV match for this job" %}</h3>
+    {% include "jobs/_match_result.html" %}
+  </div></div></div>
+  <div class="col-lg-5"><div class="card h-100"><div class="card-body p-4">
+    <h3 class="h6 mb-3">{% trans "Everything found in the CV" %}</h3>
+    <div class="mb-3">{% for skill in skills %}<span class="badge rounded-pill {% if skill.level == 'demonstrated' %}chip-strong{% else %}chip-light{% endif %}">{{ skill.name }}</span> {% empty %}<span class="text-muted small">{% trans "No known technical skills were detected." %}</span>{% endfor %}</div>
+    <p class="mb-1"><strong>{% trans "Education" %}:</strong> {{ cv.education_label|default:"—" }}</p>
+    {% for line in cv.education_entries %}<div class="small text-muted">{{ line }}</div>{% endfor %}
+    <p class="mt-2 mb-0"><strong>{% trans "Experience" %}:</strong> {% if cv.experience_years is not None %}{% blocktrans with y=cv.experience_years %}about {{ y }} years{% endblocktrans %}{% else %}—{% endif %}</p>
+  </div></div></div>
+</div>
+<div class="card mt-3"><div class="card-body p-4">
+  <h3 class="h6 mb-3">{% trans "Interviews" %}</h3>
+  <div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>{% trans "Created" %}</th><th>{% trans "Status" %}</th><th>{% trans "Questions" %}</th><th>{% trans "Score" %}</th><th></th></tr></thead>
+    <tbody>
+    {% for i in interviews %}
+      <tr><td>{{ i.created_at|date:"SHORT_DATETIME_FORMAT" }}</td><td>{{ i.get_status_display }}</td><td>{{ i.questions.count }} / {{ i.planned_count }}</td>
+          <td>{% if i.final_score is not None %}<strong>{{ i.final_score|floatformat:1 }}</strong> / 10{% else %}—{% endif %}</td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'interviews:admin_detail' i.pk %}">{% trans "View questions" %}</a></td></tr>
+    {% empty %}
+      <tr><td colspan="5" class="text-muted">{% trans "The candidate has not started an interview yet." %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div></div>
+{% else %}
+<div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-1"></i>{% trans "This candidate has not uploaded a CV yet, so no match can be calculated." %}</div>
+{% endif %}
+{% endblock %}

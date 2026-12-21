@@ -1,0 +1,45 @@
+{% extends "layouts/dashboard.html" %}
+{% load i18n %}
+{% block title %}{% trans "Manage jobs" %}{% endblock %}
+{% block page_title %}{% trans "Job announcements" %}{% endblock %}
+{% block content %}
+<div class="card"><div class="card-body">
+  <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+    <form method="get" class="row g-2">
+      <div class="col-auto"><input type="search" name="q" value="{{ q }}" class="form-control" placeholder="{% trans 'Search by title' %}"></div>
+      <div class="col-auto">
+        <select name="status" class="form-select">
+          <option value="">{% trans "All statuses" %}</option>
+          <option value="active" {% if status == "active" %}selected{% endif %}>{% trans "Open" %}</option>
+          <option value="closed" {% if status == "closed" %}selected{% endif %}>{% trans "Closed" %}</option>
+        </select>
+      </div>
+      <div class="col-auto"><button class="btn btn-primary" type="submit"><i class="bi bi-search me-1"></i>{% trans "Filter" %}</button></div>
+    </form>
+    <a class="btn btn-success" href="{% url 'jobs:admin_job_create' %}"><i class="bi bi-plus-lg me-1"></i>{% trans "New job" %}</a>
+  </div>
+  <div class="table-responsive"><table class="table align-middle">
+    <thead><tr><th>{% trans "Title" %}</th><th>{% trans "Difficulty" %}</th><th>{% trans "Experience" %}</th><th>{% trans "Applicants" %}</th><th>{% trans "Status" %}</th><th>{% trans "Created" %}</th><th></th></tr></thead>
+    <tbody>
+    {% for job in page_obj %}
+      <tr>
+        <td class="fw-semibold"><a href="{% url 'jobs:admin_job_detail' job.pk %}" class="text-decoration-none">{{ job.title }}</a></td>
+        <td>{{ job.get_difficulty_display }}</td>
+        <td>{{ job.min_experience_years }}+</td>
+        <td><span class="badge text-bg-primary">{{ job.applicant_count }}</span></td>
+        <td>{% if job.is_active %}<span class="badge text-bg-success">{% trans "Open" %}</span>{% else %}<span class="badge text-bg-secondary">{% trans "Closed" %}</span>{% endif %}</td>
+        <td class="text-nowrap">{{ job.created_at|date:"SHORT_DATE_FORMAT" }}</td>
+        <td class="text-end text-nowrap">
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'jobs:admin_job_detail' job.pk %}">{% trans "View" %}</a>
+          <a class="btn btn-sm btn-outline-secondary" href="{% url 'jobs:admin_job_edit' job.pk %}">{% trans "Edit" %}</a>
+          <a class="btn btn-sm btn-outline-danger" href="{% url 'jobs:admin_job_delete' job.pk %}">{% trans "Delete" %}</a>
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="7"><div class="empty-state"><i class="bi bi-briefcase"></i><p class="mt-2 mb-0">{% trans "No jobs found." %}</p></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% include "jobs/_pagination.html" %}
+</div></div>
+{% endblock %}

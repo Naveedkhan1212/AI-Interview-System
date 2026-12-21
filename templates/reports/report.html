@@ -1,0 +1,146 @@
+{% extends "layouts/dashboard.html" %}
+{% load i18n static %}
+{% block title %}{% trans "Interview report" %}{% endblock %}
+{% block page_title %}{% trans "Interview report" %}{% endblock %}
+{% block content %}
+<div class="card mb-3"><div class="card-body p-4">
+  <div class="d-flex justify-content-between flex-wrap gap-3 align-items-center">
+    <div class="d-flex align-items-center gap-3">
+      <div class="match-score {% if final_score >= 7 %}match-high{% elif final_score >= 4 %}match-mid{% else %}match-low{% endif %}" style="--pct: {% widthratio final_score 10 100 %}; width:88px; height:88px; font-size:1.6rem">{{ final_score|floatformat:1 }}</div>
+      <div>
+        <h2 class="h5 mb-1">{{ job.title }}</h2>
+        {% if viewer_is_admin %}<div class="small text-muted">{{ interview.application.candidate }} · {{ interview.application.candidate.email }}</div>{% endif %}
+        <div class="small text-muted">{% trans "Overall score out of 10" %} · {{ interview.evaluated_at|date:"SHORT_DATE_FORMAT" }}</div>
+        {% if reviewed %}<div class="small mt-1"><span class="badge text-bg-warning">{% trans "Reviewed by an administrator" %}</span> {% blocktrans with ai=ai_final_score|floatformat:1 %}The AI's original overall score was {{ ai }}.{% endblocktrans %}</div>{% endif %}
+      </div>
+    </div>
+    <div class="no-print d-flex gap-2">
+      <button class="btn btn-outline-primary btn-sm" type="button" data-print><i class="bi bi-printer me-1"></i>{% trans "Print / save as PDF" %}</button>
+      {% if viewer_is_admin %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'interviews:admin_detail' interview.pk %}">{% trans "Examiner view" %}</a>
+      {% else %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'reports:my_interviews' %}">{% trans "All my interviews" %}</a>{% endif %}
+    </div>
+  </div>
+  <p class="small text-muted mt-3 mb-0"><i class="bi bi-info-circle me-1"></i>{% trans "AI-generated scores are advisory assessments, not definitive hiring decisions." %}</p>
+</div></div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-7"><div class="card h-100"><div class="card-body">
+    <h3 class="h6 mb-3">{% trans "Score per question" %}</h3>
+    <div class="chart-box small"><canvas data-chart="score-chart" aria-label="{% trans 'Score per question' %}"></canvas></div>
+    {{ score_chart|json_script:"score-chart" }}
+  </div></div></div>
+  <div class="col-lg-5"><div class="card h-100"><div class="card-body">
+    <h3 class="h6 mb-3">{% trans "Your answers by criteria" %}</h3>
+    <div class="chart-box small"><canvas data-chart="criteria-chart" aria-label="{% trans 'Average score for relevance, correctness, completeness and clarity' %}"></canvas></div>
+    {{ criteria_chart|json_script:"criteria-chart" }}
+  </div></div></div>
+</div>
+
+<div class="card mb-3"><div class="card-body p-4">
+  <h3 class="h6">{% trans "Summary" %}</h3>
+  <p class="mb-0">{{ report.summary }}</p>
+</div></div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-6 col-xl-3"><div class="card h-100"><div class="card-body">
+    <h3 class="h6 text-success"><i class="bi bi-hand-thumbs-up me-1"></i>{% trans "Strengths" %}</h3>
+    <ul class="small mb-0 ps-3">{% for item in report.strengths %}<li>{{ item }}</li>{% empty %}<li class="text-muted list-unstyled">—</li>{% endfor %}</ul>
+  </div></div></div>
+  <div class="col-md-6 col-xl-3"><div class="card h-100"><div class="card-body">
+    <h3 class="h6 text-danger"><i class="bi bi-exclamation-circle me-1"></i>{% trans "Weaknesses" %}</h3>
+    <ul class="small mb-0 ps-3">{% for item in report.weaknesses %}<li>{{ item }}</li>{% empty %}<li class="text-muted list-unstyled">—</li>{% endfor %}</ul>
+  </div></div></div>
+  <div class="col-md-6 col-xl-3"><div class="card h-100"><div class="card-body">
+    <h3 class="h6"><i class="bi bi-puzzle me-1"></i>{% trans "Missing technical concepts" %}</h3>
+    <ul class="small mb-0 ps-3">{% for item in report.missing_concepts %}<li>{{ item }}</li>{% empty %}<li class="text-muted list-unstyled">—</li>{% endfor %}</ul>
+  </div></div></div>
+  <div class="col-md-6 col-xl-3"><div class="card h-100"><div class="card-body">
+    <h3 class="h6"><i class="bi bi-bullseye me-1"></i>{% trans "Areas to improve" %}</h3>
+    <ul class="small mb-0 ps-3">{% for item in report.improvement_areas %}<li>{{ item }}</li>{% empty %}<li class="text-muted list-unstyled">—</li>{% endfor %}</ul>
+  </div></div></div>
+</div>
+
+<div class="card mb-4"><div class="card-body p-4">
+  <h3 class="h6"><i class="bi bi-lightbulb me-1"></i>{% trans "Recommendations" %}</h3>
+  <ol class="mb-0">{% for item in report.recommendations %}<li class="mb-1">{{ item }}</li>{% endfor %}</ol>
+  {% if viewer_is_admin %}<p class="small text-muted mt-3 mb-0">{% trans "Written by" %}: {{ report.get_source_display }}{% if report.llm_model %} ({{ report.llm_model }}){% endif %}</p>{% endif %}
+</div></div>
+
+<h2 class="h5 mb-3">{% trans "Full interview transcript with feedback" %}</h2>
+<div class="transcript-log mb-3">
+  {% for m in intro %}<div class="chat-msg from-ai"><div class="bubble">{{ m.content }}</div></div>{% endfor %}
+</div>
+
+{% for g in groups %}
+{% with q=g.question ev=g.evaluation dispute=g.dispute %}
+<div class="card q-block mb-3 {% if ev.adjusted_score is not None %}reviewed{% endif %}" id="q{{ q.order }}"><div class="card-body p-4">
+  <div class="d-flex justify-content-between flex-wrap gap-2 mb-3">
+    <div>
+      <span class="badge text-bg-light border">{% blocktrans with n=q.order %}Question {{ n }}{% endblocktrans %} · {{ q.get_category_display }}</span>
+      {% if q.skill %}<span class="badge skill-chip rounded-pill">{{ q.skill }}</span>{% endif %}
+    </div>
+    {% if ev %}
+    <div class="text-end">
+      <span class="badge {% if ev.effective_score >= 7 %}text-bg-success{% elif ev.effective_score >= 4 %}text-bg-warning{% else %}text-bg-danger{% endif %} fs-6">{{ ev.effective_score|floatformat:1 }} / 10</span>
+      {% if ev.adjusted_score is not None %}<div class="small text-muted">{% blocktrans with ai=ev.score|floatformat:1 %}AI score was {{ ai }}; reviewed by an administrator{% endblocktrans %}</div>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="transcript-log">
+    {% for m in g.messages %}<div class="chat-msg {% if m.role == 'CANDIDATE' %}from-me{% else %}from-ai{% endif %}"><div class="bubble">{{ m.content }}</div></div>{% endfor %}
+  </div>
+
+  {% if ev %}
+  <hr>
+  <div class="small text-muted mb-2">
+    {% trans "Relevance" %} {{ ev.relevance|floatformat:0 }} · {% trans "Correctness" %} {{ ev.correctness|floatformat:0 }} · {% trans "Completeness" %} {{ ev.completeness|floatformat:0 }} · {% trans "Clarity" %} {{ ev.clarity|floatformat:0 }}
+  </div>
+  {% if ev.feedback %}<p class="mb-2"><i class="bi bi-chat-square-text me-1"></i>{{ ev.feedback }}</p>{% endif %}
+  {% if ev.strengths %}<div class="small"><strong class="text-success">{% trans "Strengths" %}:</strong> {{ ev.strengths|join:"; " }}</div>{% endif %}
+  {% if ev.weaknesses %}<div class="small"><strong class="text-danger">{% trans "Weaknesses" %}:</strong> {{ ev.weaknesses|join:"; " }}</div>{% endif %}
+  {% if ev.missing_concepts %}<div class="small"><strong>{% trans "Missing concepts" %}:</strong> {{ ev.missing_concepts|join:"; " }}</div>{% endif %}
+  {% if viewer_is_admin %}
+    <div class="small text-muted mt-2">{% trans "Key points of a strong answer" %}: {{ q.expected_points|join:"; " }}</div>
+    {% if ev.flags %}<div class="mt-1">{% for flag in ev.flags %}<span class="badge text-bg-warning">{{ flag }}</span> {% endfor %}</div>{% endif %}
+  {% endif %}
+  {% endif %}
+
+  <div class="mt-3 no-print-border">
+  {% if dispute %}
+    <div class="alert {% if dispute.status == 'OPEN' %}alert-info{% elif dispute.status == 'ACCEPTED' %}alert-success{% else %}alert-secondary{% endif %} mb-0 small">
+      <strong><i class="bi bi-flag me-1"></i>{% trans "Score dispute" %}: {{ dispute.get_status_display }}</strong>
+      <div class="mt-1"><span class="text-muted">{% trans "Reason given" %}:</span> {{ dispute.reason }}</div>
+      {% if dispute.status != "OPEN" %}<div class="mt-1"><span class="text-muted">{% trans "Administrator's response" %}:</span> {{ dispute.admin_response }}</div>{% endif %}
+    </div>
+  {% elif g.can_dispute %}
+    <button type="button" class="btn btn-outline-secondary btn-sm no-print" data-bs-toggle="modal" data-bs-target="#disputeModal{{ q.order }}"><i class="bi bi-flag me-1"></i>{% trans "I think this score is unfair" %}</button>
+    <div class="modal fade" id="disputeModal{{ q.order }}" tabindex="-1" aria-hidden="true"><div class="modal-dialog"><div class="modal-content">
+      <form method="post" action="{% url 'reports:dispute_create' interview.pk q.pk %}">{% csrf_token %}
+        <div class="modal-header"><h2 class="modal-title h5">{% blocktrans with n=q.order %}Dispute the score of question {{ n }}{% endblocktrans %}</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body">
+          <p class="small text-muted">{% trans "An administrator will read your reason and your answer, and decide. You can dispute each question only once, and the decision is final." %}</p>
+          <label class="form-label" for="reason{{ q.order }}">{% trans "Why do you think this score is unfair?" %}</label>
+          <textarea class="form-control" id="reason{{ q.order }}" name="reason" rows="4" minlength="20" maxlength="1000" required></textarea>
+          <div class="form-text">{% trans "Be specific: say what your answer already covered or what the score missed (20 to 1000 characters)." %}</div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{% trans "Cancel" %}</button><button class="btn btn-primary" type="submit">{% trans "Send dispute" %}</button></div>
+      </form>
+    </div></div></div>
+  {% elif g.blocked_reason %}
+    <div class="small text-muted">{{ g.blocked_reason }}</div>
+  {% endif %}
+  </div>
+</div></div>
+{% endwith %}
+{% endfor %}
+
+<div class="transcript-log mb-3">
+  {% for m in closing %}<div class="chat-msg from-ai"><div class="bubble">{{ m.content }}</div></div>{% endfor %}
+</div>
+{% endblock %}
+{% block page_js %}
+<script src="{% static 'vendor/chartjs/chart.umd.js' %}"></script>
+<script src="{% static 'js/charts.js' %}"></script>
+<script src="{% static 'js/print.js' %}"></script>
+{% endblock %}

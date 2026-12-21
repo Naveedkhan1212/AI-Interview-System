@@ -1,0 +1,72 @@
+{% extends "layouts/dashboard.html" %}
+{% load i18n static %}
+{% block title %}{% trans "Candidate dashboard" %}{% endblock %}
+{% block page_title %}{% trans "My dashboard" %}{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <h2 class="h4 mb-1">{% blocktrans with name=user.first_name|default:user.username %}Welcome back, {{ name }}!{% endblocktrans %}</h2>
+  <p class="text-muted mb-0">{% trans "Your AI-powered interview coach is here to help you succeed." %}</p>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">{% trans "Profile completed" as l %}{% include "layouts/_stat_card.html" with icon="person-check" label=l value=completeness.percent|stringformat:"d"|add:"%" tone="blue" %}</div>
+  <div class="col-sm-6 col-xl-3">{% trans "Available jobs" as l %}{% include "layouts/_stat_card.html" with icon="briefcase" label=l value=available_jobs tone="purple" %}</div>
+  <div class="col-sm-6 col-xl-3">{% trans "My applications" as l %}{% include "layouts/_stat_card.html" with icon="file-earmark-check" label=l value=my_application_count tone="orange" %}</div>
+  <div class="col-sm-6 col-xl-3">{% trans "Interviews completed" as l %}{% include "layouts/_stat_card.html" with icon="chat-dots" label=l value=completed_interviews tone="green" %}</div>
+</div>
+
+<h3 class="h6 text-muted text-uppercase mb-2" style="letter-spacing:.06em">{% trans "Quick actions" %}</h3>
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3"><a class="quick-link" href="{% url 'cv_analysis:cv_manage' %}"><span class="stat-icon tone-blue"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i></span><span>{% trans "My CV" %}<small>{% trans "Upload or review your CV" %}</small></span><i class="bi bi-chevron-right go" aria-hidden="true"></i></a></div>
+  <div class="col-sm-6 col-xl-3"><a class="quick-link" href="{% url 'jobs:job_list' %}"><span class="stat-icon tone-purple"><i class="bi bi-briefcase" aria-hidden="true"></i></span><span>{% trans "Available jobs" %}<small>{% trans "Browse and apply" %}</small></span><i class="bi bi-chevron-right go" aria-hidden="true"></i></a></div>
+  <div class="col-sm-6 col-xl-3"><a class="quick-link" href="{% url 'reports:my_interviews' %}"><span class="stat-icon tone-green"><i class="bi bi-chat-dots" aria-hidden="true"></i></span><span>{% trans "My interviews" %}<small>{% trans "Reports and transcripts" %}</small></span><i class="bi bi-chevron-right go" aria-hidden="true"></i></a></div>
+  <div class="col-sm-6 col-xl-3"><a class="quick-link" href="{% url 'reports:my_disputes' %}"><span class="stat-icon tone-orange"><i class="bi bi-flag" aria-hidden="true"></i></span><span>{% trans "Score reviews" %}<small>{% trans "Track your disputes" %}</small></span><i class="bi bi-chevron-right go" aria-hidden="true"></i></a></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card h-100"><div class="card-body">
+      <h3 class="h6 mb-3">{% trans "Your performance overview" %}</h3>
+      {% if score_trend.values %}
+        <div class="chart-box"><canvas data-chart="trend-data" aria-label="{% trans 'Your interview scores over time' %}"></canvas></div>
+        {{ score_trend|json_script:"trend-data" }}
+      {% else %}
+      <div class="empty-state">
+        <i class="bi bi-graph-up-arrow"></i>
+        <p class="mt-2 mb-0">{% trans "Your score trend will appear here after your first interview." %}</p>
+      </div>
+      {% endif %}
+    </div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100"><div class="card-body">
+      <h3 class="h6 mb-3">{% trans "Complete your profile" %}</h3>
+      <div class="progress mb-3" role="progressbar" aria-valuenow="{{ completeness.percent }}" aria-valuemin="0" aria-valuemax="100" style="height: 10px;">
+        <div class="progress-bar" style="width: {{ completeness.percent }}%"></div>
+      </div>
+      {% if completeness.missing %}
+        <p class="small text-muted mb-2">{% trans "Still missing:" %}</p>
+        <ul class="small mb-3">{% for item in completeness.missing %}<li>{{ item }}</li>{% endfor %}</ul>
+        <a class="btn btn-primary btn-sm" href="{% url 'accounts:profile' %}">{% trans "Edit profile" %}</a>
+      {% else %}
+        <p class="mb-0 text-success"><i class="bi bi-check-circle-fill me-1"></i>{% trans "Your profile is complete." %}</p>
+      {% endif %}
+    </div></div>
+  </div>
+  <div class="col-12">
+    <div class="card"><div class="card-body d-flex flex-wrap align-items-center gap-3">
+      <div class="stat-icon {% if cv %}tone-green{% else %}tone-orange{% endif %}"><i class="bi bi-file-earmark-pdf"></i></div>
+      <div class="flex-grow-1">
+        <h3 class="h6 mb-1">{% trans "Your CV" %}</h3>
+        {% if cv %}<p class="small text-muted mb-0">{{ cv.original_filename }} · {{ cv.updated_at|date:"SHORT_DATE_FORMAT" }}</p>
+        {% else %}<p class="small text-muted mb-0">{% trans "Upload your CV so the system can prepare questions that match your experience." %}</p>{% endif %}
+      </div>
+      <a class="btn btn-{% if cv %}outline-primary{% else %}primary{% endif %} btn-sm" href="{% url 'cv_analysis:cv_manage' %}">{% if cv %}{% trans "Manage CV" %}{% else %}{% trans "Upload CV" %}{% endif %}</a>
+    </div></div>
+  </div>
+</div>
+{% endblock %}
+{% block page_js %}{% if score_trend.values %}
+<script src="{% static 'vendor/chartjs/chart.umd.js' %}"></script>
+<script src="{% static 'js/charts.js' %}"></script>
+{% endif %}{% endblock %}

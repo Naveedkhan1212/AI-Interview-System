@@ -1,0 +1,10 @@
+{% extends "base/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Page not found" %}{% endblock %}
+{% block content %}
+<div class="text-center">
+  <h1 class="display-4">404</h1>
+  <p class="lead">{% trans "We could not find this page." %}</p>
+  <a class="btn btn-primary" href="{% url 'home' %}">{% trans "Back to home" %}</a>
+</div>
+{% endblock %}

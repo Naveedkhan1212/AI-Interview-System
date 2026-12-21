@@ -1,0 +1,43 @@
+{% extends "layouts/dashboard.html" %}
+{% load i18n %}
+{% block title %}{{ job.title }}{% endblock %}
+{% block page_title %}{% trans "Job details" %}{% endblock %}
+{% block content %}
+<div class="card mb-3"><div class="card-body p-4">
+  <div class="d-flex justify-content-between flex-wrap gap-2 mb-3">
+    <div>
+      <h2 class="h4 mb-1">{{ job.title }}</h2>
+      <span class="badge text-bg-light border">{% trans "Interview" %}: {{ job.get_difficulty_display }}</span>
+      {% if job.is_active %}<span class="badge text-bg-success">{% trans "Open" %}</span>{% else %}<span class="badge text-bg-secondary">{% trans "Closed" %}</span>{% endif %}
+    </div>
+    <div>
+      <a class="btn btn-outline-secondary" href="{% url 'jobs:admin_job_edit' job.pk %}"><i class="bi bi-pencil me-1"></i>{% trans "Edit" %}</a>
+      <a class="btn btn-outline-danger" href="{% url 'jobs:admin_job_delete' job.pk %}"><i class="bi bi-trash me-1"></i>{% trans "Delete" %}</a>
+    </div>
+  </div>
+  {{ job.description|linebreaks }}
+  <p class="mb-2"><strong>{% trans "Required skills" %}:</strong> {% include "jobs/_skill_chips.html" with skills=job.required_skills %}</p>
+  <p class="mb-1"><strong>{% trans "Education" %}:</strong> {{ job.education_requirement|default:"—" }}</p>
+  <p class="mb-0"><strong>{% trans "Minimum experience" %}:</strong> {{ job.min_experience_years }}</p>
+</div></div>
+
+<div class="card"><div class="card-body">
+  <h3 class="h6 mb-1">{% blocktrans with n=applications|length %}Applicants ({{ n }}){% endblocktrans %}</h3>
+  <p class="small text-muted mb-3">{% trans "Sorted by CV match, best first." %}</p>
+  <div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>{% trans "Name" %}</th><th>{% trans "Email" %}</th><th>{% trans "Country" %}</th><th>{% trans "CV match" %}</th><th>{% trans "Interview" %}</th><th>{% trans "Applied on" %}</th><th></th></tr></thead>
+    <tbody>
+    {% for a in applications %}
+      <tr><td class="fw-semibold">{{ a.candidate }}</td><td>{{ a.candidate.email }}</td><td>{{ a.candidate.profile.country|default:"—" }}</td>
+        <td>{% if a.match_score is None %}<span class="text-muted small">{% trans "No CV" %}</span>{% else %}<span class="badge {% if a.match_score >= 70 %}text-bg-success{% elif a.match_score >= 40 %}text-bg-warning{% else %}text-bg-danger{% endif %}">{{ a.match_score }}%</span>{% endif %}</td>
+        <td>{% if a.interview_score is None %}<span class="text-muted small">—</span>{% else %}<strong>{{ a.interview_score|floatformat:1 }}</strong> <span class="small text-muted">/ 10</span>{% endif %}</td>
+        <td class="text-nowrap">{{ a.applied_at|date:"SHORT_DATE_FORMAT" }}</td>
+        <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'jobs:admin_application_detail' a.pk %}">{% trans "Details" %}</a></td></tr>
+    {% empty %}
+      <tr><td colspan="7"><div class="empty-state"><i class="bi bi-people"></i><p class="mt-2 mb-0">{% trans "No one has applied yet." %}</p></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div></div>
+<a class="btn btn-link mt-2" href="{% url 'jobs:admin_job_list' %}"><i class="bi bi-arrow-left me-1"></i>{% trans "Back to jobs" %}</a>
+{% endblock %}

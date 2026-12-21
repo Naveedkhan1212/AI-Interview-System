@@ -1,0 +1,15 @@
+{% load i18n %}
+<div class="dash-section">{% trans "Overview" %}</div>
+<a class="dash-link {% if current == 'admin_home' %}active{% endif %}" {% if current == 'admin_home' %}aria-current="page"{% endif %} href="{% url 'accounts:admin_home' %}"><i aria-hidden="true" class="bi bi-speedometer2"></i>{% trans "Dashboard" %}</a>
+<div class="dash-section">{% trans "Recruitment" %}</div>
+<a class="dash-link {% if current == 'candidate_list' %}active{% endif %}" {% if current == 'candidate_list' %}aria-current="page"{% endif %} href="{% url 'accounts:candidate_list' %}"><i aria-hidden="true" class="bi bi-people"></i>{% trans "Candidates" %}</a>
+<a class="dash-link {% if 'admin_job' in current %}active{% endif %}" {% if 'admin_job' in current %}aria-current="page"{% endif %} href="{% url 'jobs:admin_job_list' %}"><i aria-hidden="true" class="bi bi-briefcase"></i>{% trans "Jobs" %}</a>
+<a class="dash-link {% if current == 'admin_applications' or current == 'admin_application_detail' %}active{% endif %}" {% if current == 'admin_applications' or current == 'admin_application_detail' %}aria-current="page"{% endif %} href="{% url 'jobs:admin_applications' %}"><i aria-hidden="true" class="bi bi-file-earmark-person"></i>{% trans "Applications" %}</a>
+<div class="dash-section">{% trans "Assessment" %}</div>
+<a class="dash-link {% if current == 'admin_interviews' or current == 'admin_report' or current == 'admin_detail' %}active{% endif %}" {% if current == 'admin_interviews' or current == 'admin_report' or current == 'admin_detail' %}aria-current="page"{% endif %} href="{% url 'reports:admin_interviews' %}"><i aria-hidden="true" class="bi bi-chat-dots"></i>{% trans "Interview results" %}</a>
+<a class="dash-link {% if current == 'admin_disputes' or current == 'admin_dispute_detail' %}active{% endif %}" {% if current == 'admin_disputes' or current == 'admin_dispute_detail' %}aria-current="page"{% endif %} href="{% url 'reports:admin_disputes' %}"><i aria-hidden="true" class="bi bi-flag"></i>{% trans "Score disputes" %}{% if open_disputes %}<em>{{ open_disputes }}</em>{% endif %}</a>
+<div class="dash-section">{% trans "System" %}</div>
+<a class="dash-link {% if current == 'ai_status' %}active{% endif %}" {% if current == 'ai_status' %}aria-current="page"{% endif %} href="{% url 'interviews:ai_status' %}"><i aria-hidden="true" class="bi bi-cpu"></i>{% trans "AI engine" %}</a>
+<a class="dash-link {% if current == 'password_change' %}active{% endif %}" {% if current == 'password_change' %}aria-current="page"{% endif %} href="{% url 'accounts:password_change' %}"><i aria-hidden="true" class="bi bi-gear"></i>{% trans "Account settings" %}</a>
+<div class="dash-section">{% trans "Administration" %}</div>
+{% if user.is_superuser %}<a class="dash-link" href="{% url 'admin:index' %}"><i class="bi bi-database-gear"></i>{% trans "System admin" %}</a>{% endif %}

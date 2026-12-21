@@ -1,0 +1,108 @@
+{% extends "layouts/dashboard.html" %}
+{% load i18n static %}
+{% block title %}{% trans "Interview" %}{% endblock %}
+{% block page_title %}{% trans "Interview" %}: {{ interview.application.job.title }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-xl-8 col-lg-10">
+<div class="card" id="chatRoot"
+     data-begin-url="{% url 'interviews:chat_begin' interview.pk %}"
+     data-answer-url="{% url 'interviews:chat_answer' interview.pk %}"
+     data-respond-url="{% url 'interviews:chat_respond' interview.pk %}">
+  <div class="card-body border-bottom">
+    <div class="d-flex justify-content-between small text-muted mb-1">
+      <span>{% trans "Progress" %}</span>
+      <span><span id="progressDone">{{ done }}</span> / <span id="progressTotal">{{ total }}</span> {% trans "questions answered" %}</span>
+    </div>
+    <div class="progress" style="height: 8px;"><div class="progress-bar" id="progressBar" style="width: {{ percent }}%"></div></div>
+  </div>
+
+  <div class="chat-log" id="chatLog" aria-live="polite">
+    {% for m in chat_messages %}
+      <div class="chat-msg {% if m.role == 'CANDIDATE' %}from-me{% else %}from-ai{% endif %}"><div class="bubble">{{ m.content }}</div></div>
+    {% empty %}
+      <div class="empty-state" id="chatEmpty"><i class="bi bi-chat-dots"></i><p class="mt-2 mb-0">{% trans "The interviewer is ready when you are." %}</p></div>
+    {% endfor %}
+    <div class="chat-msg from-ai d-none" id="typing"><div class="bubble typing"><span></span><span></span><span></span></div></div>
+  </div>
+
+  <div class="card-body border-top">
+    <div class="alert alert-danger d-none mb-2" id="chatError" role="alert"></div>
+
+    {% if interview.status == "READY" %}
+      <div class="text-center">
+        <p class="text-muted mb-2">{% trans "Find a quiet moment. You will answer by typing, one question at a time." %}</p>
+        <form id="beginForm" method="post" action="{% url 'interviews:chat_begin' interview.pk %}">{% csrf_token %}
+          <button class="btn btn-primary" type="submit" id="beginButton"><i class="bi bi-play-circle me-1"></i>{% trans "Begin interview" %}</button>
+        </form>
+      </div>
+
+    {% elif interview.status == "IN_PROGRESS" %}
+      <div id="retryBox" class="alert alert-warning {% if not pending %}d-none{% endif %}">
+        <span id="retryText">{% trans "The interviewer has not replied to your last answer yet. Your answer is saved." %}</span>
+        <form method="post" action="{% url 'interviews:chat_respond' interview.pk %}" id="retryForm" class="d-inline">{% csrf_token %}
+          <button class="btn btn-sm btn-warning ms-2" type="submit"><i class="bi bi-arrow-repeat me-1"></i>{% trans "Ask again" %}</button>
+        </form>
+      </div>
+      <form method="post" action="{% url 'interviews:chat_answer' interview.pk %}" id="chatForm" {% if pending %}class="d-none"{% endif %}>
+        {% csrf_token %}
+        <textarea class="form-control mb-2" name="answer" id="answerBox" rows="3" maxlength="{{ max_answer_chars }}" required
+                  placeholder="{% trans 'Type your answer here...' %}"></textarea>
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="small text-muted">{% trans "Press Enter to send, Shift + Enter for a new line." %}</span>
+          <button class="btn btn-primary" type="submit" id="sendButton"><i class="bi bi-send me-1"></i>{% trans "Send" %}</button>
+        </div>
+      </form>
+
+    {% else %}
+      <div class="text-center" id="completeBox">
+        <div class="stat-icon tone-green mx-auto mb-2"><i class="bi bi-check2-circle"></i></div>
+        <h2 class="h6">{% trans "Interview complete" %}</h2>
+        <p class="small text-muted mb-2">{% trans "Thank you. Your answers have been saved." %}</p>
+        <a class="btn btn-outline-primary btn-sm" href="{% url 'jobs:job_detail' interview.application.job.pk %}">{% trans "Back to the job" %}</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% if interview.status == "COMPLETED" %}
+<div class="card mt-3"><div class="card-body p-4">
+  {% if interview.evaluation_status == "DONE" %}
+    <div class="d-flex align-items-center gap-3 mb-3">
+      <div class="match-score {% if interview.final_score >= 7 %}match-high{% elif interview.final_score >= 4 %}match-mid{% else %}match-low{% endif %}" style="--pct: {% widthratio interview.final_score 10 100 %}">{{ interview.final_score|floatformat:1 }}</div>
+      <div><div class="fw-semibold">{% trans "Your overall interview score" %}</div><div class="small text-muted">{% trans "out of 10 · an advisory estimate, not a hiring decision" %}</div></div>
+    </div>
+    <table class="table table-sm align-middle mb-0">
+      <thead><tr><th>#</th><th>{% trans "Question" %}</th><th class="text-end">{% trans "Score" %}</th></tr></thead>
+      <tbody>
+      {% for q, ev in results %}
+        <tr><td>{{ q.order }}</td><td><span class="badge text-bg-light border me-1">{{ q.get_category_display }}</span><span class="small text-muted">{{ q.text|truncatechars:70 }}</span></td><td class="text-end fw-semibold">{{ ev.score|floatformat:1 }} / 10</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <a class="btn btn-primary btn-sm mt-3" href="{% url 'reports:report' interview.pk %}"><i class="bi bi-file-earmark-bar-graph me-1"></i>{% trans "Open my full report" %}</a>
+    <p class="small text-muted mt-2 mb-0">{% trans "The report has your feedback, advice and the full transcript. If a score seems unfair, you can dispute it there." %}</p>
+
+  {% elif interview.evaluation_status == "FAILED" %}
+    <div class="text-center">
+      <div class="stat-icon tone-orange mx-auto mb-2"><i class="bi bi-exclamation-triangle"></i></div>
+      <h2 class="h6">{% trans "We could not score your answers yet" %}</h2>
+      <p class="small text-muted">{% trans "Your answers are saved. Please try again in a moment, or ask the administrator for help." %}</p>
+      <form method="post" action="{% url 'interviews:evaluation_retry' interview.pk %}">{% csrf_token %}
+        <button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-arrow-repeat me-1"></i>{% trans "Try again" %}</button>
+      </form>
+    </div>
+
+  {% else %}
+    <div id="evalBox" class="text-center" data-status-url="{% url 'interviews:evaluation_status' interview.pk %}">
+      <div class="spinner-border text-primary mb-3" role="status"></div>
+      <h2 class="h6">{% trans "Scoring your answers..." %}</h2>
+      <p class="small text-muted">{% trans "The AI is reading each answer and scoring it with a fixed rubric. This can take a few minutes. You can keep this page open." %}</p>
+      <div class="progress mb-1" style="height: 10px;"><div class="progress-bar progress-bar-striped progress-bar-animated" id="evalBar" style="width: {% widthratio eval_progress.done eval_progress.total 100 %}%"></div></div>
+      <div class="small text-muted"><span id="evalDone">{{ eval_progress.done }}</span> / {{ eval_progress.total }} {% trans "answers scored" %}</div>
+    </div>
+  {% endif %}
+</div></div>
+{% endif %}
+<p class="small text-muted mt-3"><i class="bi bi-shield-lock me-1"></i>{% trans "Your interviewer is an AI running on this computer. Your answers are assessed automatically; the result is an advisory estimate, not a hiring decision." %}</p>
+</div></div>
+{% endblock %}
+{% block page_js %}<script src="{% static 'js/interview_chat.js' %}"></script><script src="{% static 'js/evaluation_poll.js' %}"></script>{% endblock %}

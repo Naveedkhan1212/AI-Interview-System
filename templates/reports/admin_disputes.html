@@ -1,0 +1,33 @@
+{% extends "layouts/dashboard.html" %}
+{% load i18n %}
+{% block title %}{% trans "Score disputes" %}{% endblock %}
+{% block page_title %}{% trans "Score disputes" %}{% endblock %}
+{% block content %}
+<div class="card"><div class="card-body">
+  <ul class="nav nav-pills mb-3">
+    <li class="nav-item"><a class="nav-link {% if status == 'OPEN' %}active{% endif %}" href="?status=OPEN">{% trans "Waiting for review" %}</a></li>
+    <li class="nav-item"><a class="nav-link {% if status == 'ACCEPTED' %}active{% endif %}" href="?status=ACCEPTED">{% trans "Accepted" %}</a></li>
+    <li class="nav-item"><a class="nav-link {% if status == 'REJECTED' %}active{% endif %}" href="?status=REJECTED">{% trans "Rejected" %}</a></li>
+    <li class="nav-item"><a class="nav-link {% if not status %}active{% endif %}" href="?status=ALL">{% trans "All" %}</a></li>
+  </ul>
+  <div class="table-responsive"><table class="table align-middle">
+    <thead><tr><th>{% trans "Filed" %}</th><th>{% trans "Candidate" %}</th><th>{% trans "Job" %}</th><th>{% trans "Question" %}</th><th>{% trans "Score" %}</th><th>{% trans "Status" %}</th><th></th></tr></thead>
+    <tbody>
+    {% for d in page_obj %}
+      <tr>
+        <td class="text-nowrap">{{ d.created_at|date:"SHORT_DATE_FORMAT" }}</td>
+        <td class="fw-semibold">{{ d.interview.application.candidate }}</td>
+        <td>{{ d.interview.application.job.title }}</td>
+        <td>Q{{ d.question.order }}</td>
+        <td>{{ d.original_score|floatformat:1 }}{% if d.adjusted_score is not None %} → <strong>{{ d.adjusted_score|floatformat:1 }}</strong>{% endif %}</td>
+        <td><span class="badge {% if d.status == 'OPEN' %}text-bg-warning{% elif d.status == 'ACCEPTED' %}text-bg-success{% else %}text-bg-secondary{% endif %}">{{ d.get_status_display }}</span></td>
+        <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'reports:admin_dispute_detail' d.pk %}">{% if d.status == "OPEN" %}{% trans "Review" %}{% else %}{% trans "View" %}{% endif %}</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="7"><div class="empty-state"><i class="bi bi-flag"></i><p class="mt-2 mb-0">{% trans "No disputes here." %}</p></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% include "jobs/_pagination.html" with status=status %}
+</div></div>
+{% endblock %}

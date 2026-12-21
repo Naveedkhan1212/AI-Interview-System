@@ -1,0 +1,79 @@
+{% extends "layouts/dashboard.html" %}
+{% load i18n %}
+{% block title %}{% trans "Review dispute" %}{% endblock %}
+{% block page_title %}{% trans "Review a score dispute" %}{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3"><div class="card-body p-4">
+      <div class="d-flex justify-content-between flex-wrap gap-2">
+        <div>
+          <h2 class="h6 mb-1">{{ interview.application.candidate }} · {{ interview.application.job.title }}</h2>
+          <div class="small text-muted">{% blocktrans with n=question.order d=dispute.created_at|date:"SHORT_DATETIME_FORMAT" %}Question {{ n }} · filed {{ d }}{% endblocktrans %}</div>
+        </div>
+        <span class="badge align-self-start {% if dispute.status == 'OPEN' %}text-bg-warning{% elif dispute.status == 'ACCEPTED' %}text-bg-success{% else %}text-bg-secondary{% endif %}">{{ dispute.get_status_display }}</span>
+      </div>
+      <hr>
+      <div class="small text-muted">{% trans "The candidate's reason" %}</div>
+      <p class="mb-0" style="white-space: pre-wrap;">{{ dispute.reason }}</p>
+    </div></div>
+
+    <div class="card mb-3"><div class="card-body p-4">
+      <h3 class="h6 mb-3">{% trans "The question and the candidate's answers" %}</h3>
+      <div class="transcript-log">
+        {% for m in exchanges %}<div class="chat-msg {% if m.role == 'CANDIDATE' %}from-me{% else %}from-ai{% endif %}"><div class="bubble">{{ m.content }}</div></div>{% endfor %}
+      </div>
+    </div></div>
+
+    {% if evaluation %}
+    <div class="card"><div class="card-body p-4">
+      <h3 class="h6 mb-3">{% trans "How the AI scored it" %}</h3>
+      <div class="d-flex flex-wrap gap-3 align-items-center mb-2">
+        <span class="badge text-bg-primary fs-6">{{ evaluation.score|floatformat:1 }} / 10</span>
+        <span class="small text-muted">{% trans "Relevance" %} {{ evaluation.relevance|floatformat:0 }} · {% trans "Correctness" %} {{ evaluation.correctness|floatformat:0 }} · {% trans "Completeness" %} {{ evaluation.completeness|floatformat:0 }} · {% trans "Clarity" %} {{ evaluation.clarity|floatformat:0 }}</span>
+        {% for flag in evaluation.flags %}<span class="badge text-bg-warning">{{ flag }}</span>{% endfor %}
+      </div>
+      <div class="small"><strong>{% trans "Key points of a strong answer" %}:</strong> {{ question.expected_points|join:"; " }}</div>
+      <div class="small"><strong>{% trans "Key points the AI marked as covered" %}:</strong> {{ evaluation.llm_covered }}</div>
+      {% if evaluation.weaknesses %}<div class="small"><strong class="text-danger">{% trans "Weaknesses" %}:</strong> {{ evaluation.weaknesses|join:"; " }}</div>{% endif %}
+      {% if evaluation.missing_concepts %}<div class="small"><strong>{% trans "Missing concepts" %}:</strong> {{ evaluation.missing_concepts|join:"; " }}</div>{% endif %}
+      {% if evaluation.feedback %}<div class="small text-muted mt-1">{{ evaluation.feedback }}</div>{% endif %}
+      <a class="btn btn-link btn-sm px-0 mt-2" href="{% url 'reports:admin_report' interview.pk %}#q{{ question.order }}">{% trans "Open the full report" %}</a>
+    </div></div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card"><div class="card-body p-4">
+      {% if dispute.status == "OPEN" %}
+        <h3 class="h6 mb-3">{% trans "Your decision" %}</h3>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+          <div class="form-check mb-1"><input class="form-check-input" type="radio" name="decision" id="decAccept" value="accept" {% if form.decision.value == "accept" %}checked{% endif %}><label class="form-check-label" for="decAccept">{% trans "Accept: change the score" %}</label></div>
+          <div class="form-check mb-3"><input class="form-check-input" type="radio" name="decision" id="decReject" value="reject" {% if form.decision.value == "reject" %}checked{% endif %}><label class="form-check-label" for="decReject">{% trans "Reject: keep the score" %}</label></div>
+          {% for error in form.decision.errors %}<div class="text-danger small mb-2">{{ error }}</div>{% endfor %}
+          <label class="form-label" for="{{ form.new_score.id_for_label }}">{{ form.new_score.label }}</label>
+          {{ form.new_score }}
+          {% for error in form.new_score.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+          <div class="form-text mb-3">{% blocktrans with s=dispute.original_score|floatformat:1 %}The score the candidate saw was {{ s }}. The AI's original score is always kept.{% endblocktrans %}</div>
+          <label class="form-label" for="{{ form.response.id_for_label }}">{{ form.response.label }}</label>
+          {{ form.response }}
+          {% for error in form.response.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+          <div class="form-text mb-3">{% trans "The candidate will read this. Decisions are final and cannot be edited." %}</div>
+          <button class="btn btn-primary" type="submit">{% trans "Save decision" %}</button>
+          <a class="btn btn-outline-secondary" href="{% url 'reports:admin_disputes' %}">{% trans "Back" %}</a>
+        </form>
+      {% else %}
+        <h3 class="h6 mb-3">{% trans "Decision" %}</h3>
+        {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+        <p class="mb-1"><span class="badge {% if dispute.status == 'ACCEPTED' %}text-bg-success{% else %}text-bg-secondary{% endif %}">{{ dispute.get_status_display }}</span></p>
+        {% if dispute.adjusted_score is not None %}<p class="mb-1">{{ dispute.original_score|floatformat:1 }} → <strong>{{ dispute.adjusted_score|floatformat:1 }}</strong></p>{% endif %}
+        <p class="small text-muted mb-1">{% blocktrans with who=dispute.reviewed_by d=dispute.reviewed_at|date:"SHORT_DATETIME_FORMAT" %}Decided by {{ who }} on {{ d }}{% endblocktrans %}</p>
+        <p style="white-space: pre-wrap;">{{ dispute.admin_response }}</p>
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'reports:admin_disputes' %}">{% trans "Back" %}</a>
+      {% endif %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}
