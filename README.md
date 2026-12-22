@@ -157,4 +157,5 @@ CSRF protection and template auto-escaping are on; CVs are stored in a private f
 Login throttling, soft-delete for jobs, larger or fine-tuned models, voice interviews, email notifications, CI pipeline, translation files for all six languages.
 
 ## Authors and academic information
-Group project by Naveed Khan (group leader), Rahmat Ullah Afridi, Anas Afridi, Danyal Amjad and Syed Soban Ahmed Shah. Course / institution / supervisor: *to be filled in by the group*.
+Naveed Khan 
+
